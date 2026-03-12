@@ -67,7 +67,7 @@ class data_analyzer:
         line_menu.add_command(label ='Categories', command = self.linegraph_categories_menu)
 
         # PIE GRAPH
-        self.menubar.add_cascade(label ='Bar Graph', menu = pie_menu)
+        self.menubar.add_cascade(label ='Pie Graph', menu = pie_menu)
         pie_menu.add_command(label ='Categories Representation', command = self.piegraph_categories_menu)
 
 
@@ -182,6 +182,7 @@ class data_analyzer:
         plt.grid()
         plt.show()
 
+    # IN PROGRESS IN PROGRESS IN PROGRESS
     def categories_linegraph(self, y_part_value, x_part_value, y_label_text, x_label_text):
         plt.clf()  # reset the graph (clf = clear figure aka the window) 
         selected_categories = self.categories_listbox.curselection()
@@ -206,6 +207,7 @@ class data_analyzer:
 
                     
     def piegraph_categories_menu(self):
+        plt.clf()  # reset the graph (clf = clear figure aka the window) 
         categories_count_dict = {}
         categories_count_list = []
         categories_name_list = []
@@ -220,6 +222,8 @@ class data_analyzer:
                 if parts[0] not in categories_count_dict:
                     categories_count_dict[parts[0]] = 0
 
+            categories_count_dict['Others'] = 0 # Add Others to accomodate for low count categories in pie graph
+
             for row in self.channels:
                 parts = row.split('\t')
 
@@ -227,18 +231,40 @@ class data_analyzer:
                     if category_name == parts[0]:
                         categories_count_dict[category_name] += 1
 
-
-
-
+        text_x = 20
+        text_y = 20
 
         for category_name in categories_count_dict:
-            if categories_count_dict[category_name] > 15:
+            if categories_count_dict[category_name] > 20:
                 categories_name_list.append(category_name)
                 categories_count_list.append(categories_count_dict[category_name])
 
+                # Console output
+                self.c.create_text(text_x, text_y, text=category_name, font = ('Helvetica', 15, 'bold'), anchor = 'nw',
+                               fill = 'black')
+
+                if category_name != 'Others':
+                    self.c.create_text(text_x + 400, text_y, text=categories_count_dict[category_name], font = ('Helvetica', 15, 'bold'),
+                                       anchor = 'nw', fill = 'green')
+                else:
+                    self.c.create_text(text_x + 400, text_y, text=categories_count_dict[category_name], font = ('Helvetica', 15, 'bold'),
+                                       anchor = 'nw', fill = 'dark orange')
+                text_y += 20
+
+            else:
+                categories_count_dict['Others'] += categories_count_dict[category_name]
+
+                # Console output
+                self.c.create_text(text_x, text_y, text=category_name, font = ('Helvetica', 15, 'bold'), anchor = 'nw',
+                               fill = 'black')
+
+                self.c.create_text(text_x + 400, text_y, text=categories_count_dict[category_name], font = ('Helvetica', 15, 'bold'),
+                                   anchor = 'nw', fill = 'red')
+
+                text_y += 20
 
         plt.pie(categories_count_list, labels = categories_name_list, autopct='%1.1f%%')
-        plt.legend(loc='lower left', bbox_to_anchor=(1.0, 0.5))
+        plt.legend(loc='upper right', bbox_to_anchor=(-0.2, 1)) # fix window opening pls pls pls
         plt.show()
 
 
