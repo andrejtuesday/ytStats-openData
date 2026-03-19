@@ -22,14 +22,14 @@ import matplotlib.pyplot as plt
 # [8] delta_videos
 # [9] activity
 
-class data_analyzer:
+class Data_analyzer:
     def __init__(self):
         # canvas as output or extra info display
         self.main_window = tk.Tk()
         self.c = tk.Canvas(self.main_window, width=800, height=500, bg='white')
         self.c.grid(row=0, column=2)
 
-        self.load_channel_dataset()
+        self.load_channel_dataset() # add these to the bottom as object methods
         self.bar_menu()
         self.linegraph_channels_menu() # default, opens when launched
 
@@ -139,6 +139,7 @@ class data_analyzer:
                     if self.channel_dict.get(channel_name) == parts[0]:
                         y_value.append(float(parts[y_part_value]))
 
+                        # if time is part value, strip it
                         if x_part_value == 2:
                             x_value.append(parts[x_part_value][:10]) # also remove hour and minute, [start:stop]
                         else:
@@ -182,7 +183,7 @@ class data_analyzer:
         plt.grid()
         plt.show()
 
-    # IN PROGRESS IN PROGRESS IN PROGRESS
+    # IN PROGRESS IN PROGRESS IN PROGRESS, fix listbox to be able to compare linegraphs
     def categories_linegraph(self, y_part_value, x_part_value, y_label_text, x_label_text):
         plt.clf()  # reset the graph (clf = clear figure aka the window) 
         selected_categories = self.categories_listbox.curselection()
@@ -195,8 +196,9 @@ class data_analyzer:
 
         for category in chosen_categories: # goes channel_name in chosen_channels one by one which is nice
         # need for lists because more channels can be selected in this case, resets after one's done
-            y_value = [0]
-            x_value = [0]
+            y_value = []
+            x_value_dict = {}
+            x_value = []
             
             with open('datasets/timeseries.tsv') as f:
                 next(f)
@@ -205,9 +207,46 @@ class data_analyzer:
                 for row in self.timeseries:
                     parts = row.split('\t')
 
+                    if parts[1] == category:
+                        if x_part_value == 2:
+                            if parts[x_part_value][:10] not in x_value:
+                                x_value.append(parts[x_part_value][:10]) # also remove hour and minute, [start:stop]
+                                x_value_dict[parts[x_part_value][:10]] = 0
+                        else: # NOT DONE NOT DONE
+                            if parts[x_part_value][:10] not in x_value:
+                                x_value.append(parts[x_part_value]) 
+
+
+                x_value_dict = dict(sorted(x_value_dict.items())) # sorts the items by date becuase of the inconsistent amount od data
+
+
+                for row in self.timeseries:
+                    parts = row.split('\t')
+                
+                    if parts[1] == category:
+                        x_value_dict[parts[x_part_value][:10]] += float(parts[y_part_value])
+
+                for key in x_value_dict:
+                    y_value.append(x_value_dict[key])
+
+                print(x_value_dict)
+                print(y_value)
+
+
+
+
+        plt.plot(x_value, y_value)
+        plt.xticks(x_value[::45]) # [start:stop:step]
+        plt.xlabel(x_label_text)
+        plt.ylabel(y_label_text)
+        plt.grid()
+        plt.show()
+                        
+
                     
     def piegraph_categories_menu(self):
         plt.clf()  # reset the graph (clf = clear figure aka the window) 
+        self.c.delete('all')
         categories_count_dict = {}
         categories_count_list = []
         categories_name_list = []
@@ -235,7 +274,7 @@ class data_analyzer:
         text_y = 20
 
         for category_name in categories_count_dict:
-            if categories_count_dict[category_name] > 20:
+            if categories_count_dict[category_name] > 15:
                 categories_name_list.append(category_name)
                 categories_count_list.append(categories_count_dict[category_name])
 
@@ -243,12 +282,8 @@ class data_analyzer:
                 self.c.create_text(text_x, text_y, text=category_name, font = ('Helvetica', 15, 'bold'), anchor = 'nw',
                                fill = 'black')
 
-                if category_name != 'Others':
-                    self.c.create_text(text_x + 400, text_y, text=categories_count_dict[category_name], font = ('Helvetica', 15, 'bold'),
-                                       anchor = 'nw', fill = 'green')
-                else:
-                    self.c.create_text(text_x + 400, text_y, text=categories_count_dict[category_name], font = ('Helvetica', 15, 'bold'),
-                                       anchor = 'nw', fill = 'dark orange')
+                self.c.create_text(text_x + 400, text_y, text=categories_count_dict[category_name], font = ('Helvetica', 15, 'bold'),
+                                   anchor = 'nw', fill = 'green')
                 text_y += 20
 
             else:
@@ -268,4 +303,4 @@ class data_analyzer:
         plt.show()
 
 
-s = data_analyzer()
+s = Data_analyzer()
