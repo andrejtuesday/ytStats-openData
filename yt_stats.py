@@ -30,6 +30,7 @@ class Data_analyzer:
         self.c.grid(row=0, column=2)
 
         self.load_channel_dataset() # add these to the bottom as object methods
+        self.load_timeseries_dataset()
         self.bar_menu()
         self.linegraph_channels_menu() # default, opens when launched
 
@@ -49,8 +50,14 @@ class Data_analyzer:
                 self.channel_dict[parts[3]] = parts[2] # key = channel_name, value = channel_id
                 self.channel_dict_join_date[parts[3]] = parts[1] # key = channel_name, value = join_date 
 
+    def load_timeseries_dataset(self):
+        with open('datasets/timeseries.tsv') as f:
+            next(f)
+            self.timeseries = f.read().strip().split('\n')
+
 
     def clear_main_window(self):
+        self.c.delete('all')
         keep = [self.menubar, self.c]
         for w in self.main_window.winfo_children(): # goes through 'widgets' created insie main_window
             if w not in keep:
@@ -106,6 +113,12 @@ class Data_analyzer:
         self.categories_menu_button = tk.Button(text = 'sub x date', command = lambda: self.categories_linegraph(5, 2, 'Subscribers', 'Time')) 
         self.categories_menu_button.grid(row=1, column=0)
 
+        self.categories_menu_button = tk.Button(text = 'view x date', command = lambda: self.categories_linegraph(3, 2, 'Views', 'Time')) 
+        self.categories_menu_button.grid(row=2, column=0)
+
+        self.categories_menu_button = tk.Button(text = 'video x date', command = lambda: self.categories_linegraph(7, 2, 'Videos', 'Time')) 
+        self.categories_menu_button.grid(row=3, column=0)
+
     def channel_linegraph(self, y_part_value, x_part_value, y_label_text, x_label_text):
         plt.clf()  # reset the graph (clf = clear figure aka the window) 
         selected_channels = self.youtuber_listbox.curselection()
@@ -121,46 +134,43 @@ class Data_analyzer:
         text_y = 20
         count = -1 # start at 0, follow the same color order matplotlib uses
 
-        for channel_name in chosen_channels: # goes channel_name in chosen_channels one by one which is nice
+        for channel_name in chosen_channels:
             # need for lists because more channels can be selected in this case, resets after one's done
             y_value = []
             x_value = []
 
-            with open('datasets/timeseries.tsv') as f:
-                next(f)
-                self.timeseries = f.read().strip().split('\n')
-                date_labels_first_count = 0
-                date_labels_listcheck = []
+            date_labels_first_count = 0
+            date_labels_listcheck = []
 
-                for row in self.timeseries:
-                    parts = row.split('\t')
-                    
-                    # Check just the ones selected in the ListBox
-                    if self.channel_dict.get(channel_name) == parts[0]:
-                        y_value.append(float(parts[y_part_value]))
+            for row in self.timeseries:
+                parts = row.split('\t')
+                
+                # Check just the ones selected in the ListBox
+                if self.channel_dict.get(channel_name) == parts[0]:
+                    y_value.append(float(parts[y_part_value]))
 
-                        # if time is part value, strip it
-                        if x_part_value == 2:
-                            x_value.append(parts[x_part_value][:10]) # also remove hour and minute, [start:stop]
-                        else:
-                            x_value.append(parts[x_part_value]) # also remove hour and minute, [start:stop]
-                           
-                        # Some channels have less data than others, which creates artifacts
-                        # in the graph. If the selected channels have different amounts
-                        # of data, keep the first channel as the reference for all dates.
-                        # Some channels can also have the same amount of data but slightly
-                        # different dates, which would again create artifacts without alignment.
-                        # Means, sometimes the dates aren't 100% correct for all channels in
-                        # graph, but it's better than nothing.
-                        if channel_name == chosen_channels[0]:
-                            date_labels_first_count = len(x_value)
-                            date_labels_listcheck = x_value
+                    # if time is part value, strip it
+                    if x_part_value == 2:
+                        x_value.append(parts[x_part_value][:10]) # also remove hour and minute, [start:stop]
+                    else:
+                        x_value.append(parts[x_part_value])
+                       
+                    # Some channels have less data than others, which creates artifacts
+                    # in the graph. If the selected channels have different amounts
+                    # of data, keep the first channel as the reference for all dates.
+                    # Some channels can also have the same amount of data but slightly
+                    # different dates, which would again create artifacts without alignment.
+                    # Means, sometimes the dates aren't 100% correct for all channels in
+                    # graph, but it's better than nothing.
+                    if channel_name == chosen_channels[0]:
+                        date_labels_first_count = len(x_value)
+                        date_labels_listcheck = x_value
 
-                if (len(x_value) == date_labels_first_count) and (x_value == date_labels_listcheck):
-                    plt.plot(x_value, y_value)
-                    plt.xticks(x_value[::35]) # [start:stop:step]
-                else:
-                    plt.plot(y_value)
+            if (len(x_value) == date_labels_first_count) and (x_value == date_labels_listcheck):
+                plt.plot(x_value, y_value)
+                plt.xticks(x_value[::35]) # [start:stop:step]
+            else:
+                plt.plot(y_value)
 
 
             # Same color order as matplotlib uses for drawing more graphs
@@ -183,7 +193,6 @@ class Data_analyzer:
         plt.grid()
         plt.show()
 
-    # IN PROGRESS IN PROGRESS IN PROGRESS, fix listbox to be able to compare linegraphs
     def categories_linegraph(self, y_part_value, x_part_value, y_label_text, x_label_text):
         plt.clf()  # reset the graph (clf = clear figure aka the window) 
         selected_categories = self.categories_listbox.curselection()
@@ -199,50 +208,36 @@ class Data_analyzer:
             y_value = []
             x_value_dict = {}
             x_value = []
-            
-            with open('datasets/timeseries.tsv') as f:
-                next(f)
-                self.timeseries = f.read().strip().split('\n')
+        
+            for row in self.timeseries:
+                parts = row.split('\t')
 
-                for row in self.timeseries:
-                    parts = row.split('\t')
-
-                    if parts[1] == category:
-                        if x_part_value == 2:
-                            if parts[x_part_value][:10] not in x_value:
-                                x_value.append(parts[x_part_value][:10]) # also remove hour and minute, [start:stop]
-                                x_value_dict[parts[x_part_value][:10]] = 0
-                        else: # NOT DONE NOT DONE
-                            if parts[x_part_value][:10] not in x_value:
-                                x_value.append(parts[x_part_value]) 
+                if parts[1] == category:
+                    if x_part_value == 2:
+                        if parts[x_part_value][:10] not in x_value:
+                            x_value_dict[parts[x_part_value][:10]] = 0
+                    else: # NOT DONE NOT DONE
+                        if parts[x_part_value][:10] not in x_value:
+                            x_value.append(parts[x_part_value]) 
 
 
-                x_value_dict = dict(sorted(x_value_dict.items())) # sorts the items by date becuase of the inconsistent amount od data
+                    x_value_dict[parts[x_part_value][:10]] += float(parts[y_part_value])
 
+            x_value_dict = dict(sorted(x_value_dict.items())) # sorts the items by date becuase of the inconsistent amount od data
 
-                for row in self.timeseries:
-                    parts = row.split('\t')
-                
-                    if parts[1] == category:
-                        x_value_dict[parts[x_part_value][:10]] += float(parts[y_part_value])
+            for key in x_value_dict:
+                x_value.append(key)
+                y_value.append(int(x_value_dict[key]))
 
-                for key in x_value_dict:
-                    y_value.append(x_value_dict[key])
+            print(y_value)
 
-                print(x_value_dict)
-                print(y_value)
+            plt.plot(x_value, y_value)
+            plt.xticks(x_value[::45]) # [start:stop:step]
 
-
-
-
-        plt.plot(x_value, y_value)
-        plt.xticks(x_value[::45]) # [start:stop:step]
         plt.xlabel(x_label_text)
         plt.ylabel(y_label_text)
         plt.grid()
         plt.show()
-                        
-
                     
     def piegraph_categories_menu(self):
         plt.clf()  # reset the graph (clf = clear figure aka the window) 
@@ -251,30 +246,26 @@ class Data_analyzer:
         categories_count_list = []
         categories_name_list = []
 
-        with open('datasets/channels.tsv') as f:
-            next(f)
-            self.channels = f.read().strip().split('\n')
+        for row in self.channels:
+            parts = row.split('\t')
 
-            for row in self.channels:
-                parts = row.split('\t')
+            if parts[0] not in categories_count_dict:
+                categories_count_dict[parts[0]] = 0
 
-                if parts[0] not in categories_count_dict:
-                    categories_count_dict[parts[0]] = 0
+        categories_count_dict['Others'] = 0 # Add Others to accomodate for low count categories in pie graph
 
-            categories_count_dict['Others'] = 0 # Add Others to accomodate for low count categories in pie graph
+        for row in self.channels:
+            parts = row.split('\t')
 
-            for row in self.channels:
-                parts = row.split('\t')
-
-                for category_name in categories_count_dict:
-                    if category_name == parts[0]:
-                        categories_count_dict[category_name] += 1
+            for category_name in categories_count_dict:
+                if category_name == parts[0]:
+                    categories_count_dict[category_name] += 1
 
         text_x = 20
         text_y = 20
 
         for category_name in categories_count_dict:
-            if categories_count_dict[category_name] > 15:
+            if categories_count_dict[category_name] > 20:
                 categories_name_list.append(category_name)
                 categories_count_list.append(categories_count_dict[category_name])
 
