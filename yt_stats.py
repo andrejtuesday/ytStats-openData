@@ -62,11 +62,32 @@ class Data_analyzer:
         for w in self.main_window.winfo_children(): # goes through 'widgets' created insie main_window
             if w not in keep:
                 w.destroy()
+    
+    def load_youtuber_listbox(self):
+        self.youtuber_listbox = tk.Listbox(self.main_window, height = 15, selectmode='extended', font = 'Arial 15')
+        self.youtuber_listbox.grid(row=0, column=0)
+
+        for row in self.channels:
+            parts = row.split('\t')
+            self.youtuber_listbox.insert(tk.END, parts[3]) # put channel_name at the end, this way the biggest will be at top
+
+    def load_categories_listbox(self):
+        self.categories_listbox = tk.Listbox(self.main_window, height=15, selectmode='extended', font = 'Arial 15')
+        self.categories_listbox.grid(row=0, column=0)
+        categories_list = []
+
+        for row in self.channels:
+            parts = row.split('\t')
+            if categories_list.count(parts[0]) == 0:
+                categories_list.append(parts[0])
+                self.categories_listbox.insert(tk.END, parts[0])
+
 
     def bar_menu(self):
         self.menubar = tk.Menu(self.main_window)
         line_menu = tk.Menu(self.menubar, tearoff = 0)
         pie_menu = tk.Menu(self.menubar, tearoff = 0)
+        scatter_menu = tk.Menu(self.menubar, tearoff = 0)
         
         # LINE GRAPH
         self.menubar.add_cascade(label ='Line Graph', menu = line_menu)
@@ -75,18 +96,15 @@ class Data_analyzer:
 
         # PIE GRAPH
         self.menubar.add_cascade(label ='Pie Graph', menu = pie_menu)
-        pie_menu.add_command(label ='Categories Representation', command = self.piegraph_categories_menu)
+        pie_menu.add_command(label ='Categories Representation', command = self.categories_piegraph)
 
+        # SCATTER GRAPH
+        self.menubar.add_cascade(label ='Scatter Graph', menu = scatter_menu)
+        scatter_menu.add_command(label ='Join Date Analysis', command = self.scattergraph_channels_menu)
 
     def linegraph_channels_menu(self):
         self.clear_main_window()
-        # 2. Listbox containing all the channel_names (prefered way to pick??)
-        self.youtuber_listbox = tk.Listbox(self.main_window, height = 15, selectmode='extended', font = 'Arial 15')
-        self.youtuber_listbox.grid(row=0, column=0)
-
-        for row in self.channels:
-            parts = row.split('\t')
-            self.youtuber_listbox.insert(tk.END, parts[3]) # put channel_name at the end, this way the biggest will be at top
+        self.load_youtuber_listbox()
 
         # 3. Subscribers x Date, open graph window aka fig
         self.channel_menu_button = tk.Button(text = 'sub x date', command = lambda: self.channel_linegraph(5, 2, 'Subscribers', 'Time')) 
@@ -100,15 +118,7 @@ class Data_analyzer:
 
     def linegraph_categories_menu(self):
         self.clear_main_window()
-        self.categories_listbox = tk.Listbox(self.main_window, height=15, selectmode='extended', font = 'Arial 15')
-        self.categories_listbox.grid(row=0, column=0)
-        categories_list = []
-
-        for row in self.channels:
-            parts = row.split('\t')
-            if categories_list.count(parts[0]) == 0:
-                categories_list.append(parts[0])
-                self.categories_listbox.insert(tk.END, parts[0])
+        self.load_categories_listbox()
 
         self.categories_menu_button = tk.Button(text = 'sub x date', command = lambda: self.categories_linegraph(5, 2, 'Subscribers', 'Time')) 
         self.categories_menu_button.grid(row=1, column=0)
@@ -118,6 +128,16 @@ class Data_analyzer:
 
         self.categories_menu_button = tk.Button(text = 'video x date', command = lambda: self.categories_linegraph(7, 2, 'Videos', 'Time')) 
         self.categories_menu_button.grid(row=3, column=0)
+
+    def scattergraph_channels_menu(self):
+        self.clear_main_window()
+        self.load_youtuber_listbox()
+
+        self.scatter_menu_button = tk.Button(text = 'sub x date', command = lambda: self.channels_scattergraph(4, 1, 'Subscribers', 'Join Date')) 
+        self.scatter_menu_button.grid(row=1, column=0)
+
+
+
 
     def channel_linegraph(self, y_part_value, x_part_value, y_label_text, x_label_text):
         plt.clf()  # reset the graph (clf = clear figure aka the window) 
@@ -229,8 +249,6 @@ class Data_analyzer:
                 x_value.append(key)
                 y_value.append(int(x_value_dict[key]))
 
-            print(y_value)
-
             plt.plot(x_value, y_value)
             plt.xticks(x_value[::45]) # [start:stop:step]
 
@@ -239,7 +257,7 @@ class Data_analyzer:
         plt.grid()
         plt.show()
                     
-    def piegraph_categories_menu(self):
+    def categories_piegraph(self):
         plt.clf()  # reset the graph (clf = clear figure aka the window) 
         self.c.delete('all')
         categories_count_dict = {}
@@ -289,8 +307,50 @@ class Data_analyzer:
 
                 text_y += 20
 
+        fig = plt.gcf()             # get the existing window
+        fig.set_size_inches(16 * 0.6, 9 * 0.6)
         plt.pie(categories_count_list, labels = categories_name_list, autopct='%1.1f%%')
-        plt.legend(loc='upper right', bbox_to_anchor=(-0.2, 1)) # fix window opening pls pls pls
+        plt.legend(loc='upper right', bbox_to_anchor=(-0.2, 1))
+        plt.show()
+
+    def channels_scattergraph(self, y_part_value, x_part_value, y_label_text, x_label_text):
+        plt.clf()  # reset the graph (clf = clear figure aka the window) 
+        selected_channels = self.youtuber_listbox.curselection()
+
+        # curselection gives int positions, need to convert to 'channel_name'
+        chosen_channels = []
+        for index in selected_channels:
+            chosen_channels.append(self.youtuber_listbox.get(index))
+
+        x_value = []
+        y_value = []
+        value_dict = {}
+        for channel_name in chosen_channels:
+
+            for row in self.channels:
+                parts = row.split('\t')
+
+                if parts[3] == channel_name:
+                    value_dict[parts[x_part_value]] = parts[y_part_value]
+
+
+        value_dict = dict(sorted(value_dict.items()))
+
+        for key in value_dict:
+            x_value.append(key)
+            y_value.append(int(value_dict[key]))
+
+
+        fig = plt.gcf()             # get the existing window
+        width = max(8, min(16, len(x_value)))
+        height = width * (9/16)
+        fig.set_size_inches(width, height)
+        plt.scatter(x_value, y_value)
+        # plt.yscale('log')
+        plt.xlabel(x_label_text)
+        plt.ylabel(y_label_text)
+        plt.grid()
+        plt.tight_layout()
         plt.show()
 
 
