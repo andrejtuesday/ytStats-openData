@@ -26,16 +26,8 @@ class Data_analyzer:
     def __init__(self):
         # canvas as output or extra info display
         self.main_window = tk.Tk()
-        self.c = tk.Canvas(self.main_window, width=800, height=500, bg='white')
-        self.c.grid(row=0, column=2)
-
-        self.load_channel_dataset() # add these to the bottom as object methods
-        self.load_timeseries_dataset()
-        self.bar_menu()
-        self.linegraph_channels_menu() # default, opens when launched
-
-        self.main_window.config(menu = self.menubar)
-        self.main_window.mainloop()
+        self.c = tk.Canvas(self.main_window, width=800, height=400, bg='white')
+        self.c.grid(row=0, column=1)
 
     def load_channel_dataset(self):
         self.channel_dict = {}
@@ -102,24 +94,36 @@ class Data_analyzer:
         self.menubar.add_cascade(label ='Scatter Graph', menu = scatter_menu)
         scatter_menu.add_command(label ='Join Date Analysis', command = self.scattergraph_channels_menu)
 
+        self.main_window.config(menu = self.menubar)
+
     def linegraph_channels_menu(self):
         self.clear_main_window()
         self.load_youtuber_listbox()
 
-        # 3. Subscribers x Date, open graph window aka fig
+        # DESCRIPTION
+        self.c.create_text(20, 20, anchor='nw', text='Compare picked channels', font = ('Helvetica', 20, 'bold'), fill='black')
+        
+        # BUTTONS
         self.channel_menu_button = tk.Button(text = 'sub x date', command = lambda: self.channel_linegraph(5, 2, 'Subscribers', 'Time')) 
         self.channel_menu_button.grid(row=1, column=0)
 
         self.channel_menu_button = tk.Button(text = 'view x date', command = lambda: self.channel_linegraph(3, 2, 'Views', 'Time')) 
         self.channel_menu_button.grid(row=2, column=0)
 
-        self.channel_menu_button = tk.Button(text = 'video x date', command = lambda: self.channel_linegraph(7, 2, 'Videos', 'Time')) 
+        self.channel_menu_button = tk.Button(text = 'view x video', command = lambda: self.channel_linegraph(3, 7, 'View', 'Video')) 
         self.channel_menu_button.grid(row=3, column=0)
+
+        self.channel_menu_button = tk.Button(text = 'sub x view', command = lambda: self.channel_linegraph(5, 3, 'Subscribers', 'View')) 
+        self.channel_menu_button.grid(row=4, column=0)
 
     def linegraph_categories_menu(self):
         self.clear_main_window()
         self.load_categories_listbox()
 
+        # DESCRIPTION
+        self.c.create_text(20, 20, anchor='nw', text='Compare picked categories', font = ('Helvetica', 20, 'bold'), fill='black')
+
+        # BUTTONS
         self.categories_menu_button = tk.Button(text = 'sub x date', command = lambda: self.categories_linegraph(5, 2, 'Subscribers', 'Time')) 
         self.categories_menu_button.grid(row=1, column=0)
 
@@ -149,9 +153,9 @@ class Data_analyzer:
             chosen_channels.append(self.youtuber_listbox.get(index))
         
         # reset after any modification
-        self.c.delete('all')
+        self.c.delete('deletable')
         text_x = 20
-        text_y = 20
+        text_y = 60
         count = -1 # start at 0, follow the same color order matplotlib uses
 
         for channel_name in chosen_channels:
@@ -199,12 +203,12 @@ class Data_analyzer:
 
             # chosen_channels extra INFO
             self.c.create_text(text_x, text_y, text=channel_name, font = ('Helvetica', 15, 'bold'), anchor = 'nw',
-                               fill = plt_color_order[count])
+                               fill = plt_color_order[count], tags='deletable')
             self.c.create_text(text_x + 250, text_y, text=self.channel_dict[channel_name],
-                               font = ('Helvetica', 15, 'bold'), anchor = 'nw', fill = plt_color_order[count])
+                               font = ('Helvetica', 15, 'bold'), anchor = 'nw', fill = plt_color_order[count], tags='deletable')
 
             self.c.create_text(text_x + 600, text_y, text=self.channel_dict_join_date[channel_name],
-                               font = ('Helvetica', 15, 'bold'), anchor = 'nw', fill = plt_color_order[count])
+                               font = ('Helvetica', 15, 'bold'), anchor = 'nw', fill = plt_color_order[count], tags='deletable')
             text_y += 20
 
 
@@ -280,7 +284,7 @@ class Data_analyzer:
                     categories_count_dict[category_name] += 1
 
         text_x = 20
-        text_y = 20
+        text_y = 60
 
         for category_name in categories_count_dict:
             if categories_count_dict[category_name] > 20:
@@ -289,10 +293,10 @@ class Data_analyzer:
 
                 # Console output
                 self.c.create_text(text_x, text_y, text=category_name, font = ('Helvetica', 15, 'bold'), anchor = 'nw',
-                               fill = 'black')
+                               fill = 'black', tags='deletable')
 
                 self.c.create_text(text_x + 400, text_y, text=categories_count_dict[category_name], font = ('Helvetica', 15, 'bold'),
-                                   anchor = 'nw', fill = 'green')
+                                   anchor = 'nw', fill = 'green', tags='deletable')
                 text_y += 20
 
             else:
@@ -300,10 +304,10 @@ class Data_analyzer:
 
                 # Console output
                 self.c.create_text(text_x, text_y, text=category_name, font = ('Helvetica', 15, 'bold'), anchor = 'nw',
-                               fill = 'black')
+                               fill = 'black', tags='deletable')
 
                 self.c.create_text(text_x + 400, text_y, text=categories_count_dict[category_name], font = ('Helvetica', 15, 'bold'),
-                                   anchor = 'nw', fill = 'red')
+                                   anchor = 'nw', fill = 'red', tags='deletable')
 
                 text_y += 20
 
@@ -355,3 +359,10 @@ class Data_analyzer:
 
 
 s = Data_analyzer()
+s.load_channel_dataset()
+s.load_timeseries_dataset()
+s.bar_menu()
+
+s.linegraph_channels_menu()
+
+s.main_window.mainloop()
