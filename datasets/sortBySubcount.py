@@ -3,7 +3,7 @@ import pandas
 channel = pandas.read_csv("Originals/df_channels.tsv", sep = "\t")
 # category_cc	join_date	channel	name_cc	subscribers_cc	videos_cc	subscriber_rank_sb
 
-channelcount = 1000
+channelcount = 1024
 
 # .columns from pandas = zoz dataset[x, y, z ...]
 channelCollumn = channel.columns[4]
